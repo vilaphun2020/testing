@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ສຸ່ມຜູ້ໂຊກດີ ຄົບຮອບ 1ປີ LFX</title>
+
+<style>
+:root{
+  --bg-mode: contain;
+}
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: 'Poppins', sans-serif;
+  color: #fff;
+  text-align: center;
+  padding: 60px 16px 80px 16px;
+  box-sizing: border-box;
+  background-color: #4caf50;
+}
+.bg-figure{
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.bg-figure img{
+  width: 100%;
+  height: 100%;
+  object-fit: var(--bg-mode);
+  object-position: center ;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.bg-overlay{
+  position: fixed; inset: 0; z-index: -0.5; background: linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.12)); mix-blend-mode: multiply; pointer-events: none;
+}
+
+#winner-container {
+  display: grid;
+  gap: 20px;
+  justify-items: center;
+  align-items: center;
+  max-width: 1100px;
+  margin: 13% auto 20px auto; /* ขยับบล็อกลงประมาณ 20% */
+}
+.info-box {
+  background: rgba(255,255,255,0.95);
+  color: #222;
+  border-radius: 16px;
+  padding: 18px 26px;
+  font-size: 1.05rem;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: transform 0.28s ease, box-shadow 0.28s ease;
+  width: 100%;
+  max-width: 420px;
+  word-break: break-word;
+  text-align: center;
+}
+.label { font-weight: 700; font-size: 1.1rem; color: #333; margin-bottom: 8px; }
+.value { font-size: 1.15rem; font-weight: 600; }
+.spin { animation: spinText 0.12s infinite; }
+@keyframes spinText { 0%{opacity:0.5} 50%{opacity:1; transform:scale(1.03)} 100%{opacity:0.5} }
+.highlight { transform: scale(1.05); box-shadow: 0 0 28px gold; }
+
+button, input[type="file"] {
+  display: block;
+  margin: 30px auto 0 auto;
+  padding: 12px 18px;
+  font-size: 1rem;
+  border: none;
+  border-radius: 28px;
+  background: #cecece;
+  color: #060606;
+  cursor: pointer;
+}
+button#drawBtn{
+  padding: 20px 80px; /* ขยายขนาดปุ่ม */
+  font-size: 1.8rem; /* เพิ่มขนาดตัวอักษร */
+  background: linear-gradient(135deg,#015503,#00cc30);
+  color:#fff;
+  border-radius:16px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+button:disabled{ opacity:0.6; cursor:not-allowed; }
+
+h1 { margin-bottom: 18px; font-size: clamp(1.25rem, 3.8vw, 2rem); }
+.info-box .value { font-size: clamp(1rem, 2.6vw, 1.3rem); }
+
+@media (max-width:420px){
+  body{ padding: 24px 12px; }
+  #winner-container{ gap:12px; margin-top: 30%; }
+}
+
+.file-container {
+  margin-top: 40px;
+}
+</style>
+</head>
+<body>
+  <figure class="bg-figure" aria-hidden="true">
+    <img src="spin BG.png" alt="background image" >
+  </figure>
+  <div class="bg-overlay" aria-hidden="true"></div>
+
+  
+  <div id="winner-container">
+    <div class="info-box">
+      <div class="label">ລາຍຊື່ຜູ້ໂຊກດີ</div>
+      <div class="value" id="fullname">*********</div>
+    </div>
+
+    <div class="info-box">
+      <div class="label">UserID</div>
+      <div class="value" id="userid">*********</div>
+    </div>
+
+    <div class="info-box">
+      <div class="label">ທະນາຄານ</div>
+      <div class="value" id="bank">*********</div>
+    </div>
+  </div>
+
+  <button id="drawBtn" onclick="startDraw()">ເລີ່ມ</button>
+
+  <div class="file-container">
+    <input type="file" id="csvFile" accept=".csv">
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script>
+  let data = [];
+  document.getElementById("csvFile").addEventListener("change", function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    Papa.parse(file, { header: true, skipEmptyLines: true, complete: function(results){
+      data = results.data.map(row => ({ firstname: row.firstname?.trim(), userid: row.userid?.trim(), bank: row.bank?.trim() }));
+      document.getElementById("csvFile").style.display = "none";
+      alert("✅ ໂຫລດຂໍ້ມູນສຳເລັດ: " + data.length + " ລາຍຊື່");
+    }});
+  });
+
+  function showWinner(w){ document.getElementById("fullname").innerText = w.firstname; document.getElementById("userid").innerText = w.userid; document.getElementById("bank").innerText = w.bank; }
+
+  function startDraw(){
+    if (data.length === 0){ alert("⚠️ ກະລູນາອັບໂຫຼດໄຟລ໌ກ່ອນ!"); return; }
+    const btn = document.getElementById("drawBtn"); btn.disabled = true;
+    document.querySelectorAll(".value").forEach(v => v.classList.add("spin"));
+    document.querySelectorAll(".info-box").forEach(b => b.classList.remove("highlight"));
+    let duration = 3000; let start = Date.now();
+    let interval = setInterval(() => {
+      let random = data[Math.floor(Math.random() * data.length)]; showWinner(random);
+      if (Date.now() - start > duration){ clearInterval(interval); document.querySelectorAll(".value").forEach(v => v.classList.remove("spin")); let finalWinner = data[Math.floor(Math.random() * data.length)]; showWinner(finalWinner); document.querySelectorAll(".info-box").forEach(b => b.classList.add("highlight")); btn.disabled = false; }
+    }, 100);
+  }
+  </script>
+</body>
+</html>
